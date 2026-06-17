@@ -1,0 +1,54 @@
+Viewed Main.java:1-208
+
+Java mein `Scanner` class use karte waqt yeh ek bahut common issue aur ek classic interview question hai. [Main.java](file:///c:/Users/abhis/OneDrive/Desktop/Student%20Management/src/com/student/Main.java#L36-L37) ke line 37 par `sc.nextLine();` ka use **"Newline Character Consume (Clear)"** karne ke liye kiya gaya hai. 
+
+Aaiye ise **Interview Point of View (POV)** ke hisaab se details mein samajhte hain:
+
+---
+
+### **1. Problem Kya Hai? (The Core Issue)**
+Jab hum `sc.nextInt()` use karte hain aur console par user input dekar (jaise `1`) **Enter** press karta hai, toh input stream ya buffer mein do cheezein jaati hain:
+1. Ek integer value: `1`
+2. Ek newline character: `\n` (Enter press karne ki wajah se)
+
+* **`sc.nextInt()` ka behavior:** Yeh buffer se sirf integer value `1` ko read karta hai aur `\n` (newline) ko buffer ke andar hi chhod deta hai.
+* **`sc.nextLine()` ka behavior:** Yeh tab tak read karta hai jab tak ise `\n` nahi mil jata. 
+
+Agar hum line 37 par `sc.nextLine();` likh kar buffer ko clear nahi karenge, toh jab `switch` statement ke baad code line 45 (`String name = sc.nextLine();`) par pahunchega, toh use buffer mein pehle se `\n` pada hua milega. Woh bina user se input liye us `\n` ko consume kar lega aur **Name** field ko empty string (`""`) assign karke aage badh jayega. User ko name input karne ka mauka hi nahi milega.
+
+---
+
+### **2. Buffer Visualization (How it works under the hood)**
+
+* **Step 1:** User type karta hai `1` aur Enter press karta hai.
+  * **Buffer State:** `[ 1 ][ \n ]`
+* **Step 2:** `choice = sc.nextInt();` execute hota hai.
+  * **Buffer State after `nextInt()`:** `[ \n ]`  *(Sirf `1` retrieve hua, `\n` abhi bhi bacha hai)*
+* **Step 3 (Agar line 37 na ho):** `String name = sc.nextLine();` call hota hai.
+  * Yeh dekhta hai ki buffer mein `\n` hai, use consume karta hai, aur empty value return kar deta hai. User input ignore ho jata hai.
+* **Step 3 (Agar line 37 hai):** `sc.nextLine();` call kiya gaya.
+  * Yeh bache hue `\n` ko consume kar ke buffer ko khali (`empty`) kar deta hai.
+  * **Buffer State after line 37:** `[ ]` *(Empty)*
+  * Ab jab `String name = sc.nextLine();` call hoga, tab scanner input ke liye wait karega kyunki buffer khali hai.
+
+---
+
+### **3. Interviewer ke saamne kaise answer karein? (Hinglish Interview Answer)**
+
+Interview mein aap ise is tarah explain kar sakte hain:
+
+> *"Sir/Ma'am, Java mein `Scanner` class ke token-based methods (jaise `nextInt()`, `nextDouble()`, `next()`) sirf actual token ko read karte hain aur uske baad aane wale newline character (`\n`) ko input buffer ke andar hi chhod dete hain.*
+> 
+> *Is scenario mein, jab user choice enter karke Enter key press karta hai, toh `sc.nextInt()` numerical choice toh read kar leta hai par newline buffer mein reh jata hai. Agar hum is newline ko consume ya clear nahi karenge, toh iske baad aane wala pehla `sc.nextLine()` (jo ki humara `name` read karne ke liye hai) bina user input ke block hue directly execute ho jayega aur ek empty string return kar dega.*
+> 
+> *Isliye, buffer ko clear karne ke liye aur bache hue newline character ko consume karne ke liye, hum `sc.nextInt()` ke turant baad `sc.nextLine()` ka use karte hain. Is process ko **consuming/clearing the leftover newline** kehte hain."*
+
+---
+
+### **4. Alternate Solution (Optional/Pro-Tip for Interview)**
+Interviewer aapse pooch sakta hai: *"Kya is problem ko solve karne ka koi aur tareeqa hai?"*
+
+Aap keh sakte hain:
+> *"Haan, ek alternate aur clean tareeqa yeh hai ki hum direct `sc.nextInt()` use na karein. Hum har jagah input `sc.nextLine()` se string ke roop mein hi lein aur fir integer values ke liye use parse kar lein, jaise `Integer.parseInt(sc.nextLine())`.* 
+> *Aisa karne se buffer mein kabhi newline character bachta hi nahi hai aur mismatch exceptions bhi handle karna aasan ho jata hai."*
+> *(Notice kariye ki line 56, 95, 116 aur 144 par is program mein wahi dynamic parsing use ki gayi hai: `Integer.parseInt(sc.nextLine())`)*
